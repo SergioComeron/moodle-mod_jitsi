@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => '__root__',
-        'pretty_version' => 'dev-dependabot/composer/api/dev/google/apiclient-services-0.468.0',
-        'version' => 'dev-dependabot/composer/api/dev/google/apiclient-services-0.468.0',
-        'reference' => '34e3666c71fa1f380e004ff58a7863440fbd2d46',
+        'pretty_version' => 'dev-master',
+        'version' => 'dev-master',
+        'reference' => '20b84e50849bf98bd71af05bef1b9625da0ec4cf',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,9 +11,9 @@
     ),
     'versions' => array(
         '__root__' => array(
-            'pretty_version' => 'dev-dependabot/composer/api/dev/google/apiclient-services-0.468.0',
-            'version' => 'dev-dependabot/composer/api/dev/google/apiclient-services-0.468.0',
-            'reference' => '34e3666c71fa1f380e004ff58a7863440fbd2d46',
+            'pretty_version' => 'dev-master',
+            'version' => 'dev-master',
+            'reference' => '20b84e50849bf98bd71af05bef1b9625da0ec4cf',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -38,9 +38,9 @@
             'dev_requirement' => false,
         ),
         'google/apiclient' => array(
-            'pretty_version' => 'v2.20.1',
-            'version' => '2.20.1.0',
-            'reference' => '31b577e7012c4e68d5289d63aaf7e6d471ec1ff1',
+            'pretty_version' => 'v2.20.2',
+            'version' => '2.20.2.0',
+            'reference' => 'f4cf91ee1a07caf553da523bf14318e11e187852',
             'type' => 'library',
             'install_path' => __DIR__ . '/../google/apiclient',
             'aliases' => array(),
