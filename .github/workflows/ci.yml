@@ -284,3 +284,14 @@ jobs:
 
       - name: Behat features
         run: moodle-plugin-ci behat --profile chrome
+        env:
+          JITSI_SCREENSHOT_DIR: ${{ github.workspace }}/screenshots
+
+      - name: Upload screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.moodle-branch }}
+          path: screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 14
