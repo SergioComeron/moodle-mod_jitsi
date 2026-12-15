@@ -13,6 +13,14 @@ on:
                           # se come el evento push):
                           #   gh workflow run ci.yml --ref dev
 
+permissions:
+  contents: read
+
+# A new push to the same PR/branch cancels the run that is still in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   vendorsync:
     name: api/vendor in sync with composer.lock
@@ -52,6 +60,12 @@ jobs:
       - name: Show moodle-cs version
         run: composer show moodlehq/moodle-cs
 
+      - name: PHP lint (syntax check)
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -not -path './api/vendor/*' -not -path './node_modules/*' -print0 \
+            | xargs -0 -n1 -P4 php -l | { grep -v '^No syntax errors detected' || true; } | tee /tmp/phplint.txt
+          test ! -s /tmp/phplint.txt
+
       - name: Run PHP_CodeSniffer
         run: |
           vendor/bin/phpcs \
@@ -60,6 +74,76 @@ jobs:
             --ignore=api/vendor,vendor \
             --warning-severity=0 \
             .
+
+  plugincheck:
+    name: Plugin checks (${{ matrix.moodle-branch }})
+    runs-on: ubuntu-latest
+    needs: codestyle
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: 'postgres'
+          POSTGRES_HOST_AUTH_METHOD: 'trust'
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # version.php requires Moodle 4.5 (2024100700); also check the newest stable branch.
+        moodle-branch:
+          - MOODLE_405_STABLE
+          - MOODLE_502_STABLE
+
+    steps:
+      - name: Checkout mod_jitsi
+        uses: actions/checkout@v5
+        with:
+          path: plugin
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pgsql, zip, gd, curl, xml, mbstring, intl
+          ini-values: max_input_vars=5000
+          coverage: none
+
+      - name: Initialise moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
+          echo "$(cd ci/bin; pwd)" >> "$GITHUB_PATH"
+          echo "$(cd ci/vendor/bin; pwd)" >> "$GITHUB_PATH"
+          sudo locale-gen en_AU.UTF-8
+          echo "NVM_DIR=$HOME/.nvm" >> "$GITHUB_ENV"
+
+      - name: Install Moodle + plugin
+        run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
+        env:
+          DB: pgsql
+          MOODLE_BRANCH: ${{ matrix.moodle-branch }}
+
+      - name: Validate plugin metadata (version.php, db, lang)
+        run: moodle-plugin-ci validate
+
+      - name: Upgrade savepoints
+        run: moodle-plugin-ci savepoints
+
+      - name: Mustache templates
+        run: moodle-plugin-ci mustache
+
+      - name: PHPDoc
+        run: moodle-plugin-ci phpdoc
+
+      - name: Grunt (amd/build up to date)
+        run: moodle-plugin-ci grunt --max-lint-warnings 0
 
   phpunit:
     name: PHPUnit Tests (${{ matrix.moodle-branch }}, ${{ matrix.db }})
