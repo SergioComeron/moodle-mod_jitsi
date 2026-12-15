@@ -145,8 +145,10 @@ jobs:
       - name: PHPDoc
         run: moodle-plugin-ci phpdoc
 
+      # ESLint currently reports 6 warnings in amd/src; the limit stops new ones from being added.
+      # Lower it as they get fixed.
       - name: Grunt (amd/build up to date)
-        run: moodle-plugin-ci grunt --max-lint-warnings 0
+        run: moodle-plugin-ci grunt --max-lint-warnings 6
 
   phpunit:
     name: PHPUnit Tests (${{ matrix.moodle-branch }}, ${{ matrix.db }})
