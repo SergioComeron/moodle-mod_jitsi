@@ -40,13 +40,13 @@
 <ul class="nav nav-tabs" id="myTab" role="tablist">
     <li class="nav-item">
         <a class="nav-link {{#sessionactive}}active{{/sessionactive}}" id="session-tab"
-            {{bstoggle}}="tab" href="#session" role="tab" aria-controls="session"
+            {{bstoggle}}="tab" href="#session" role="tab"
             aria-selected="{{#sessionactive}}true{{/sessionactive}}{{^sessionactive}}false{{/sessionactive}}">{{sessionlabel}}</a>
     </li>
     {{#showrecordtab}}
     <li class="nav-item">
         <a class="nav-link {{#recordactive}}active{{/recordactive}}" id="record-tab"
-            {{bstoggle}}="tab" href="#record" role="tab" aria-controls="record"
+            {{bstoggle}}="tab" href="#record" role="tab"
             aria-selected="{{#recordactive}}true{{/recordactive}}{{^recordactive}}false{{/recordactive}}">{{recordlabel}}</a>
     </li>
     {{/showrecordtab}}

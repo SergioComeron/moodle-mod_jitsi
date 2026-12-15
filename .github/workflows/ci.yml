@@ -136,19 +136,14 @@ jobs:
       - name: Upgrade savepoints
         run: moodle-plugin-ci savepoints
 
-      # Non-blocking for now: two templates have known HTML-validator warnings that fail the step
-      # (view_tabs_nav aria-controls points to panes rendered by another template; view_recording_youtube has a <p> inside a <span>).
       - name: Mustache templates
-        continue-on-error: true
         run: moodle-plugin-ci mustache
 
       - name: PHPDoc
         run: moodle-plugin-ci phpdoc
 
-      # ESLint currently reports 6 warnings in amd/src; the limit stops new ones from being added.
-      # Lower it as they get fixed.
       - name: Grunt (amd/build up to date)
-        run: moodle-plugin-ci grunt --max-lint-warnings 6
+        run: moodle-plugin-ci grunt
 
   phpunit:
     name: PHPUnit Tests (${{ matrix.moodle-branch }}, ${{ matrix.db }})
