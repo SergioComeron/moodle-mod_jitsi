@@ -16,7 +16,43 @@
 
 // NOTE: no MOODLE_INTERNAL test here, this file may be required by behat before including /config.php.
 
-require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
+// Locate behat_base.php without depending on the plugin's physical path. When the plugin is a symlink
+// (for example mod/jitsi -> another checkout) __DIR__ is the real path of the target, so the usual relative
+// path '../../../../lib/behat/behat_base.php' does not reach Moodle core.
+// $CFG->dirroot cannot be used on its own: when Behat runs the tests it loads the context classes before
+// config.php, so $CFG is not set yet. Use it when available, then the relative path, and finally look for
+// Moodle core from the files that loaded this one (Behat's context resolver lives inside the Moodle tree).
+global $CFG;
+$behatbase = null;
+if (isset($CFG->dirroot) && is_readable($CFG->dirroot . '/lib/behat/behat_base.php')) {
+    $behatbase = $CFG->dirroot . '/lib/behat/behat_base.php';
+} else if (is_readable(__DIR__ . '/../../../../lib/behat/behat_base.php')) {
+    $behatbase = __DIR__ . '/../../../../lib/behat/behat_base.php';
+} else {
+    foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+        if (empty($frame['file'])) {
+            continue;
+        }
+        $dir = dirname($frame['file']);
+        for ($i = 0; $i < 12 && $behatbase === null; $i++) {
+            // Moodle 4.5 keeps core in lib/, Moodle 5.x in public/lib/.
+            foreach (['/lib/behat/behat_base.php', '/public/lib/behat/behat_base.php'] as $suffix) {
+                if (is_readable($dir . $suffix)) {
+                    $behatbase = $dir . $suffix;
+                    break;
+                }
+            }
+            if (dirname($dir) === $dir) {
+                break;
+            }
+            $dir = dirname($dir);
+        }
+        if ($behatbase !== null) {
+            break;
+        }
+    }
+}
+require_once($behatbase);
 
 /**
  * Behat steps used to take screenshots of mod_jitsi pages as visible proof for pull requests.
