@@ -244,7 +244,7 @@ export const init = (config) => {
             } else {
                 api.executeCommand('stopRecording', 'stream');
             }
-        } catch (e) { // eslint-disable-line no-unused-vars
+        } catch {
             // The session may already be off. The Moodle lock is cleared either way.
         }
         resetRecordingControls();
@@ -295,7 +295,7 @@ export const init = (config) => {
             } else {
                 api.executeCommand('stopRecording', 'stream');
             }
-        } catch (e) { // eslint-disable-line no-unused-vars
+        } catch {
             ignoringStop = false;
         }
         confirmedAt = 0;
@@ -358,7 +358,7 @@ export const init = (config) => {
                 } else {
                     api.startRecording({mode: 'file'});
                 }
-            } catch (e) { // eslint-disable-line no-unused-vars
+            } catch {
                 // The wait deadline still ends this if Jitsi never answers.
             }
         }, RETRY_MS);
@@ -569,67 +569,16 @@ export const init = (config) => {
         }
     });
 
-    // Reflect recording/streaming state on the buttons and banner, and report it server-side.
-    api.addEventListener('recordingStatusChanged', (event) => {
-        recordingStateReceived = true;
-        if (releasing) {
-            // Our own stop can arrive while this flag is still set. Consume it
-            // here, or the user's later stop is thrown away and the banner stays.
-            if (ignoringStop && event.on === false && !event.error) {
-                ignoringStop = false;
-            }
-            return;
-        }
-        if (ignoringStop && event.on === false && !event.error) {
-            ignoringStop = false;
-            return;
-        }
-        const startFailure = START_FAILURES.indexOf(event.error) !== -1
-            || event.error === 'unexpected-request';
-        const notReady = NOT_READY.indexOf(event.error) !== -1;
-        // A recording that was already on before this click belongs to someone else.
-        const preexisting = confirmedAt > 0 && startAttemptAt > 0 && confirmedAt < startAttemptAt;
-        if (event.error && preexisting) {
-            // Someone else is actually recording. Leave their session and the buttons alone.
-            return;
-        }
-        if (event.on && !event.error && (event.mode === 'file' || event.mode === 'stream')) {
-            // A real start. The stop we sent while waiting must not swallow this session.
-            ignoringStop = false;
-            if (waitingUntil) {
-                cancelWait();
-                failureShownAt = 0;
-                if (event.mode === 'file') {
-                    setState('');
-                }
-            }
-        } else if (waitingUntil && event.on === false && !event.error) {
-            // The user stopped while we were waiting. Do not start again.
-            cancelWait();
-            setState('');
-        }
-        if (event.error && notReady && !preexisting
-                && (recentStartAttempt() || waitingUntil)
-                && (event.mode === 'file' || event.mode === 'stream')) {
-            holdForRecorder(event);
-            return;
-        }
-        if (event.error && startFailure && recentStartAttempt() && !preexisting
-                && (event.mode === 'file' || event.mode === 'stream')) {
-            cancelWait();
-            releaseFailedRecording(event);
-            return;
-        }
-        if (event.on && !event.error && (event.mode === 'file' || event.mode === 'stream')) {
-            confirmedAt = Date.now();
-        }
-        if (event.on === false && !event.error) {
-            confirmedAt = 0;
-        }
-        const sb = document.getElementById('streamBtn');
-        const rb = document.getElementById('recordBtn');
-        const db = document.getElementById('dropboxBtn');
-        const active = event.on && !event.error;
+    /**
+     * Update the buttons for a file recording state change.
+     *
+     * @param {object} event recordingStatusChanged payload.
+     * @param {boolean} active Whether a recording is on without error.
+     * @param {?HTMLElement} sb Stream button.
+     * @param {?HTMLElement} rb Record button.
+     * @param {?HTMLElement} db Dropbox button.
+     */
+    const updateFileRecordingControls = (event, active, sb, rb, db) => {
         if (event.mode === 'file') {
             // Any file recording (8x8 cloud or Dropbox) turns the record button
             // red, which then acts as the single stop control.
@@ -663,6 +612,18 @@ export const init = (config) => {
                 fire('mod_jitsi_set_jibri_recording', {jitsiid: config.jitsiid, recording: active ? 1 : 0});
             }
         }
+    };
+
+    /**
+     * Update the buttons and banner for a live streaming state change.
+     *
+     * @param {object} event recordingStatusChanged payload.
+     * @param {boolean} active Whether streaming is on without error.
+     * @param {?HTMLElement} sb Stream button.
+     * @param {?HTMLElement} rb Record button.
+     * @param {?HTMLElement} db Dropbox button.
+     */
+    const updateStreamControls = (event, active, sb, rb, db) => {
         if (active && event.mode === 'stream') {
             if (sb) {
                 sb.classList.remove('btn-outline-warning');
@@ -698,8 +659,125 @@ export const init = (config) => {
                 setState('');
             }
         }
+    };
+
+    /**
+     * Update the stream, record and Dropbox buttons and the banner for a recording state change.
+     *
+     * @param {object} event recordingStatusChanged payload.
+     */
+    const updateRecordingControls = (event) => {
+        const sb = document.getElementById('streamBtn');
+        const rb = document.getElementById('recordBtn');
+        const db = document.getElementById('dropboxBtn');
+        const active = event.on && !event.error;
+        if (event.mode === 'file') {
+            updateFileRecordingControls(event, active, sb, rb, db);
+        }
+        updateStreamControls(event, active, sb, rb, db);
         if (!event.error) {
             fire('mod_jitsi_state_record', {jitsi: config.jitsiid, state: event.on});
+        }
+    };
+
+    /**
+     * End the wait for a recorder when a recording really starts, or when the user
+     * stops while we were waiting.
+     *
+     * @param {object} event recordingStatusChanged payload.
+     */
+    const updateWaitState = (event) => {
+        if (event.on && !event.error && (event.mode === 'file' || event.mode === 'stream')) {
+            // A real start. The stop we sent while waiting must not swallow this session.
+            ignoringStop = false;
+            if (waitingUntil) {
+                cancelWait();
+                failureShownAt = 0;
+                if (event.mode === 'file') {
+                    setState('');
+                }
+            }
+        } else if (waitingUntil && event.on === false && !event.error) {
+            // The user stopped while we were waiting. Do not start again.
+            cancelWait();
+            setState('');
+        }
+    };
+
+    /**
+     * Deal with a failed start: wait for a recorder when none is registered yet,
+     * or release the failed recording.
+     *
+     * @param {object} event recordingStatusChanged payload.
+     * @param {boolean} startFailure Whether the error means the recorder never started.
+     * @param {boolean} notReady Whether the error means no recorder is registered yet.
+     * @param {boolean} preexisting Whether the recording belongs to someone else.
+     * @returns {boolean} True when the failure was handled and the controls must stay as they are.
+     */
+    const handleStartFailure = (event, startFailure, notReady, preexisting) => {
+        if (event.error && notReady && !preexisting
+                && (recentStartAttempt() || waitingUntil)
+                && (event.mode === 'file' || event.mode === 'stream')) {
+            holdForRecorder(event);
+            return true;
+        }
+        if (event.error && startFailure && recentStartAttempt() && !preexisting
+                && (event.mode === 'file' || event.mode === 'stream')) {
+            cancelWait();
+            releaseFailedRecording(event);
+            return true;
+        }
+        return false;
+    };
+
+    /**
+     * Handle a recordingStatusChanged event: track state, deal with start failures
+     * and waiting for a recorder, then update the controls.
+     *
+     * @param {object} event recordingStatusChanged payload.
+     * @returns {boolean} False when the event was consumed by our own release and
+     *     the controls must stay as they are.
+     */
+    const handleRecordingStatus = (event) => {
+        recordingStateReceived = true;
+        if (releasing) {
+            // Our own stop can arrive while this flag is still set. Consume it
+            // here, or the user's later stop is thrown away and the banner stays.
+            if (ignoringStop && event.on === false && !event.error) {
+                ignoringStop = false;
+            }
+            return false;
+        }
+        if (ignoringStop && event.on === false && !event.error) {
+            ignoringStop = false;
+            return false;
+        }
+        const startFailure = START_FAILURES.indexOf(event.error) !== -1
+            || event.error === 'unexpected-request';
+        const notReady = NOT_READY.indexOf(event.error) !== -1;
+        // A recording that was already on before this click belongs to someone else.
+        const preexisting = confirmedAt > 0 && startAttemptAt > 0 && confirmedAt < startAttemptAt;
+        if (event.error && preexisting) {
+            // Someone else is actually recording. Leave their session and the buttons alone.
+            return false;
+        }
+        updateWaitState(event);
+        if (handleStartFailure(event, startFailure, notReady, preexisting)) {
+            return false;
+        }
+        if (event.on && !event.error && (event.mode === 'file' || event.mode === 'stream')) {
+            confirmedAt = Date.now();
+        }
+        if (event.on === false && !event.error) {
+            confirmedAt = 0;
+        }
+        return true;
+    };
+
+    // Reflect recording/streaming state on the buttons and banner, and report it server-side.
+    api.addEventListener('recordingStatusChanged', (event) => {
+        if (handleRecordingStatus(event)) {
+            updateRecordingControls(event);
         }
     });
 

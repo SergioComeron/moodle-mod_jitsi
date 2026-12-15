@@ -89,7 +89,7 @@ export const init = (config) => {
                 Notification.exception(err);
                 proceed();
                 return err;
-            });
+            }).catch(Notification.exception);
             setTimeout(proceed, 2000);
         });
     }
