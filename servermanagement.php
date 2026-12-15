@@ -21,15 +21,17 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// phpcs:disable
 // IMPORTANTE: Verificar la acción ANTES de cargar config.php.
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState -- VM callbacks must define NO_MOODLE_COOKIES before config.php.
 $rawaction = filter_input(INPUT_GET, 'action', FILTER_UNSAFE_RAW) ??
              filter_input(INPUT_POST, 'action', FILTER_UNSAFE_RAW) ?? '';
 
 // Callbacks from VMs don't need a Moodle session — define NO_MOODLE_COOKIES before config.php.
 // They authenticate with the per-server provisioning token (see \mod_jitsi\local\vm_callback).
-if ($rawaction === 'jitsiready' || $rawaction === 'jibriready'
-        || $rawaction === 'jibrirecording' || $rawaction === 'jibristatus') {
+if (
+    $rawaction === 'jitsiready' || $rawaction === 'jibriready'
+    || $rawaction === 'jibrirecording' || $rawaction === 'jibristatus'
+) {
     define('NO_MOODLE_COOKIES', true);
     require_once(dirname($_SERVER['SCRIPT_FILENAME'], 3) . '/config.php');
     require_once($CFG->dirroot . '/mod/jitsi/lib.php');
@@ -40,7 +42,7 @@ if ($rawaction === 'jitsiready' || $rawaction === 'jibriready'
     echo json_encode($payload);
     exit;
 }
-// phpcs:enable
+// phpcs:enable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 
 // Para el resto de acciones: cargar Moodle normalmente.
 require_once(dirname($_SERVER['SCRIPT_FILENAME'], 3) . '/config.php');
@@ -1075,7 +1077,10 @@ if ($action === 'enablegcs' && $id > 0) {
     }
 
     if ($server->type != 3 || empty($server->jibri_enabled)) {
-        \core\notification::add('GCS is only available for GCP servers with Jibri enabled.', \core\output\notification::NOTIFY_ERROR); // phpcs:ignore moodle.Files.LineLength.MaxExceeded
+        \core\notification::add(
+            'GCS is only available for GCP servers with Jibri enabled.',
+            \core\output\notification::NOTIFY_ERROR
+        );
         redirect(new moodle_url('/mod/jitsi/servermanagement.php'));
     }
 
@@ -1103,7 +1108,8 @@ if ($action === 'enablegcs' && $id > 0) {
             } catch (\Throwable $metaex) {
                 debugging('Could not update Jibri VM metadata: ' . $metaex->getMessage(), DEBUG_NORMAL);
                 \core\notification::add(
-                    'GCS enabled in DB but could not update Jibri VM metadata (VM may be stopped). New recordings will use GCS when VM is next started.', // phpcs:ignore moodle.Files.LineLength.MaxExceeded
+                    'GCS enabled in DB but could not update Jibri VM metadata (VM may be stopped). ' .
+                    'New recordings will use GCS when VM is next started.',
                     \core\output\notification::NOTIFY_WARNING
                 );
             }
@@ -1134,15 +1140,22 @@ if ($action === 'disablegcs' && $id > 0) {
         if (!empty($server->jibri_gcpinstancename) && !empty($server->gcpproject) && !empty($server->gcpzone)) {
             try {
                 $compute = \mod_jitsi\local\gcp::client();
-                \mod_jitsi\local\gcp::update_instance_metadata($compute, $server->gcpproject, $server->gcpzone, $server->jibri_gcpinstancename, [ // phpcs:ignore moodle.Files.LineLength.MaxExceeded
-                    'GCS_BUCKET' => '',
-                ]);
+                \mod_jitsi\local\gcp::update_instance_metadata(
+                    $compute,
+                    $server->gcpproject,
+                    $server->gcpzone,
+                    $server->jibri_gcpinstancename,
+                    ['GCS_BUCKET' => '']
+                );
             } catch (\Throwable $metaex) {
                 debugging('Could not update Jibri VM metadata: ' . $metaex->getMessage(), DEBUG_NORMAL);
             }
         }
 
-        \core\notification::add('GCS recordings disabled. Existing recordings in GCS are preserved.', \core\output\notification::NOTIFY_SUCCESS); // phpcs:ignore moodle.Files.LineLength.MaxExceeded
+        \core\notification::add(
+            'GCS recordings disabled. Existing recordings in GCS are preserved.',
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     } catch (\Throwable $e) {
         \core\notification::add('Failed to disable GCS: ' . $e->getMessage(), \core\output\notification::NOTIFY_ERROR);
     }

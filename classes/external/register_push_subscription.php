@@ -65,7 +65,8 @@ class register_push_subscription extends external_api {
 
         $now = time();
         $existing = $DB->get_record_sql(
-            'SELECT id FROM {jitsi_push_subscriptions} WHERE userid = :userid AND ' . $DB->sql_compare_text('endpoint') . ' = ' . $DB->sql_compare_text(':endpoint'), // phpcs:ignore moodle.Files.LineLength.MaxExceeded
+            'SELECT id FROM {jitsi_push_subscriptions} WHERE userid = :userid AND ' .
+                $DB->sql_compare_text('endpoint') . ' = ' . $DB->sql_compare_text(':endpoint'),
             ['userid' => $USER->id, 'endpoint' => $params['endpoint']]
         );
 

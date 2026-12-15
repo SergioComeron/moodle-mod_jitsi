@@ -68,7 +68,8 @@ class check_incoming_call extends external_api {
                 $caller = $DB->get_record(
                     'user',
                     ['id' => $log->userid, 'deleted' => 0],
-                    'id, firstname, lastname, firstnamephonetic, lastnamephonetic, middlename, alternatename, picture, imagealt, email', // phpcs:ignore moodle.Files.LineLength.MaxExceeded
+                    'id, firstname, lastname, firstnamephonetic, lastnamephonetic, ' .
+                    'middlename, alternatename, picture, imagealt, email',
                     IGNORE_MISSING
                 );
                 if ($caller) {

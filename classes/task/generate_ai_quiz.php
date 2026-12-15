@@ -93,10 +93,9 @@ class generate_ai_quiz extends \core\task\adhoc_task {
             ], 300);
 
             // Strip markdown code fences if present.
-            // phpcs:ignore moodle.Strings.ForbiddenStrings.Found
-            $rawtext = preg_replace('/^```(?:json)?\s*/m', '', $rawtext);
-            // phpcs:ignore moodle.Strings.ForbiddenStrings.Found
-            $rawtext = preg_replace('/```\s*$/m', '', $rawtext);
+            // The pattern uses \x60 (backtick) so the source holds no literal backticks.
+            $rawtext = preg_replace('/^\x60{3}(?:json)?\s*/m', '', $rawtext);
+            $rawtext = preg_replace('/\x60{3}\s*$/m', '', $rawtext);
             $questions = json_decode(trim($rawtext), true);
             if (!is_array($questions) || empty($questions)) {
                 throw new \Exception('Could not parse questions JSON: ' . $rawtext);

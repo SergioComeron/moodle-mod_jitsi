@@ -24,6 +24,7 @@
 
 namespace mod_jitsi\local;
 
+// The scripts below are verbatim bash (one curl URL line is over 180 characters); wrapping it would change the generated script.
 // phpcs:disable moodle.Files.LineLength.MaxExceeded, moodle.Files.LineLength.TooLong
 
 /**
