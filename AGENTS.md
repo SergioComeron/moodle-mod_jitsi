@@ -48,7 +48,7 @@ Decide before coding what evidence convinces, and attach it to the PR. Passing t
 ## Do not touch
 
 - No releases, tags, version bumps, Moodle plugins directory uploads or moodle.org publishing. Sergio decides those.
-- No UDIMA servers or Moodle sites of any institution (including `jitsipro03.udima.es`), and no production server of the author.
+- No UDIMA servers or Moodle sites of any institution, and no production server of the author.
 - No secrets: never print, commit or paste tokens, `config.php`, API keys, service-account files or passkeys.
 - No repo settings or branch protection changes, no force pushes to shared branches.
 - Changes that touch login, MFA, personal data, CI or publishing need Sergio's explicit OK before merging.
