@@ -25,6 +25,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+// Guest invitation form: open to guests by design, so no login check here.
 require_once(dirname($_SERVER['SCRIPT_FILENAME'], 3) . '/config.php'); // phpcs:ignore moodle.Files.RequireLogin.Missing
 require_once(dirname(__FILE__) . '/lib.php');
 require_once("$CFG->libdir/formslib.php");
