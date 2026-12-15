@@ -42,6 +42,10 @@ It is Sergio Comerón's own product (not tied to any institution). Read this fil
 
 Decide before coding what evidence convinces, and attach it to the PR. Passing tests alone is not enough.
 - UI change: screenshots in the test Moodle, before and after (English and Spanish if texts change).
+- Screenshot of the activity page (student view, English and Spanish): `MOODLE_DIR=<test moodle> scripts/screenshot-view.sh [folder]` runs
+  `tests/behat/screenshots_view.feature` (tag `@screenshots`) with Behat and Chrome and prints where the PNGs are (default `./screenshots`).
+  The Spanish scenario downloads the `es` language pack. CI saves the same PNGs as the artifact `screenshots-<moodle branch>` of the Behat job:
+  link it in **Prueba visible**. To add a screen, copy that feature and use the step `I save a screenshot named "<name>"`.
 - Logic, web services, tasks: PHPUnit or Behat output (the summary lines are enough) for the new or changed tests.
 - Style/CI changes: the phpcs result and the CI run link.
 
