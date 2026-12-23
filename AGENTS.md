@@ -49,6 +49,13 @@ Decide before coding what evidence convinces, and attach it to the PR. Passing t
 - Logic, web services, tasks: PHPUnit or Behat output (the summary lines are enough) for the new or changed tests.
 - Style/CI changes: the phpcs result and the CI run link.
 
+## Project docs
+
+- [docs/PRODUCT.md](docs/PRODUCT.md): what the plugin is, server modes, portal, principles and non-goals.
+- [docs/DESIGN.md](docs/DESIGN.md): UI/UX, Mustache/AMD, architecture and plugin vs portal.
+- [docs/SECURITY.md](docs/SECURITY.md): threat model, what to protect and what not to block.
+- [docs/VERIFY.md](docs/VERIFY.md): fixed verification procedure and pre-merge checklist.
+
 ## Do not touch
 
 - No releases, tags, version bumps, Moodle plugins directory uploads or moodle.org publishing. Sergio decides those.
