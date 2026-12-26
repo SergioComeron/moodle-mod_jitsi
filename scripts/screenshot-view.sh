@@ -10,7 +10,7 @@
 # The Spanish scenario downloads the "es" language pack, so it needs network access.
 #
 # Optional variables:
-#   BEHAT_CONFIG   Path to behat.yml. Defaults to <behat_dataroot>/behatrun/behat/behat.yml.
+#   BEHAT_CONFIG   Path to behat.yml. Defaults to <behat_dataroot>/behat/behat.yml.
 #   BEHAT_PROFILE  Behat profile for the browser (default: chrome).
 set -euo pipefail
 
@@ -34,7 +34,7 @@ if [ -z "${BEHAT_CONFIG:-}" ]; then
     echo "behat_dataroot is not set in $MOODLE_DIR/config.php. Configure Behat or set BEHAT_CONFIG." >&2
     exit 2
   fi
-  BEHAT_CONFIG="$dataroot/behatrun/behat/behat.yml"
+  BEHAT_CONFIG="$dataroot/behat/behat.yml"
 fi
 if [ ! -f "$BEHAT_CONFIG" ]; then
   echo "Missing $BEHAT_CONFIG. Run 'php admin/tool/behat/cli/init.php' in $MOODLE_DIR first." >&2
