@@ -177,6 +177,7 @@
                 "symfony/cache": "For caching certs and tokens (using Google\\Client::setCache)"
             },
             "time": "2026-12-15T00:34:11+00:00",
+            "published-time": "2026-12-15T00:34:25+00:00",
             "type": "library",
             "extra": {
                 "component": {
