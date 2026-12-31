@@ -146,7 +146,12 @@ if (get_config('mod_jitsi', 'oauth_id') == null || get_config('mod_jitsi', 'oaut
         $rand = $randarray[1];
         $name = $namearray[1];
 
-        if (strval($_SESSION['rand']) !== strval($rand)) {
+        $expectedrand = $_SESSION['rand'] ?? null;
+        if (
+            (!is_string($expectedrand) && !is_int($expectedrand)) || !is_string($rand)
+            || strval($expectedrand) === '' || $rand === ''
+            || !hash_equals(strval($expectedrand), $rand)
+        ) {
             die('The session state did not match.');
         }
         $client->authenticate($_GET['code']);
