@@ -1052,6 +1052,7 @@ class gcp_scripts {
 
         cat > /usr/local/bin/jibri-delete-server.py << 'EOFDEL'
         #!/usr/bin/env python3
+        import hmac
         import http.server
         import urllib.parse
         import os
@@ -1073,7 +1074,7 @@ class gcp_scripts {
                 params = urllib.parse.parse_qs(parsed.query)
                 token = params.get('token', [''])[0]
                 filename = params.get('file', [''])[0]
-                if token != expected:
+                if not expected or not hmac.compare_digest(expected.encode('utf-8'), token.encode('utf-8')):
                     self.send_response(403)
                     self.end_headers()
                     return

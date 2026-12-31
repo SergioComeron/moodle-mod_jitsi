@@ -111,7 +111,7 @@ class vm_callback {
             }
 
             // Verify token from database.
-            if (empty($server->provisioningtoken) || $server->provisioningtoken !== $token) {
+            if (!self::valid_token($server->provisioningtoken ?? null, $token)) {
                 return [401, ['status' => 'error', 'message' => 'Invalid token']];
             }
 
@@ -210,7 +210,7 @@ class vm_callback {
             }
 
             // Reuse the same provisioning token as the Jitsi VM for simplicity.
-            if (empty($server->provisioningtoken) || $server->provisioningtoken !== $token) {
+            if (!self::valid_token($server->provisioningtoken ?? null, $token)) {
                 return [401, ['status' => 'error', 'message' => 'Invalid token']];
             }
 
@@ -308,7 +308,7 @@ class vm_callback {
                 return [404, ['status' => 'error', 'message' => 'Server not found']];
             }
 
-            if (empty($server->provisioningtoken) || $server->provisioningtoken !== $token) {
+            if (!self::valid_token($server->provisioningtoken ?? null, $token)) {
                 return [401, ['status' => 'error', 'message' => 'Invalid token']];
             }
 
@@ -408,7 +408,7 @@ class vm_callback {
         }
 
         $server = $DB->get_record('jitsi_servers', ['id' => $entry->serverid]);
-        if (!$server || empty($server->provisioningtoken) || $server->provisioningtoken !== $token) {
+        if (!$server || !self::valid_token($server->provisioningtoken ?? null, $token)) {
             return [401, ['status' => 'error', 'message' => 'Invalid token']];
         }
 
@@ -435,5 +435,19 @@ class vm_callback {
         }
 
         return [200, ['status' => 'ok', 'newstatus' => $newstatus]];
+    }
+
+    /**
+     * Check a VM callback token against the stored provisioning token in constant time.
+     *
+     * @param mixed $expected Stored provisioning token.
+     * @param mixed $token Token supplied by the VM.
+     * @return bool True if the supplied token matches a non-empty stored token.
+     */
+    private static function valid_token($expected, $token): bool {
+        if (!is_string($expected) || !is_string($token) || empty($expected) || $token === '') {
+            return false;
+        }
+        return hash_equals($expected, $token);
     }
 }
